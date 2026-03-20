@@ -1,0 +1,61 @@
+# IRSA — IAM Roles for Service Accounts
+#
+# Problem: how do you give a pod permission to call AWS APIs (S3, DynamoDB, etc.)
+# without hardcoding credentials or giving all pods on a node the same permissions?
+#
+# IRSA solution: link a Kubernetes ServiceAccount to an AWS IAM Role.
+# The pod assumes that role automatically using a projected token.
+#
+# Flow:
+#   Pod → ServiceAccount → IAM Role (via OIDC trust) → AWS API
+#
+# Prerequisites (done outside K8s, in AWS):
+# 1. EKS cluster has an OIDC provider configured
+# 2. An IAM Role exists with a trust policy that allows the service account to assume it
+# 3. The IAM Role has the permissions the app needs (e.g., S3 read)
+
+# Step 1: Create the ServiceAccount with the IAM role annotation
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: s3-reader
+  namespace: default
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/MyS3ReaderRole
+    # Replace with your actual AWS account ID and role name
+
+---
+
+# Step 2: Use the ServiceAccount in the Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3-reader-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: s3-reader-app
+  template:
+    metadata:
+      labels:
+        app: s3-reader-app
+    spec:
+      serviceAccountName: s3-reader    # link to the ServiceAccount above
+      containers:
+      - name: app
+        image: amazon/aws-cli
+        command: ["sleep", "3600"]     # keep running for testing
+        # The AWS SDK will automatically find credentials via the projected token
+        # No need to pass AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+
+# Test it:
+# kubectl exec -it <pod-name> -- aws s3 ls
+# Should work if IRSA is configured correctly, fail with access denied if not

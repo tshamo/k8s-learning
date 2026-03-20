@@ -1,0 +1,15 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: myapp-pdb
+spec:
+  minAvailable: 2          # always keep at least 2 pods running
+  selector:
+    matchLabels:
+      app: myapp
+
+# Alternative: use maxUnavailable instead of minAvailable
+# maxUnavailable: 1        # allow at most 1 pod down at a time
+#
+# Use case: during node drains, upgrades, or maintenance Kubernetes
+# respects this budget and will not evict pods that would violate it.

@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: myapp-ingress
+  annotations:
+    # nginx ingress controller annotation
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    # For AWS ALB controller (EKS):
+    # kubernetes.io/ingress.class: alb
+    # alb.ingress.kubernetes.io/scheme: internet-facing
+spec:
+  rules:
+  - host: myapp.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: myapp-clusterip
+            port:
+              number: 80
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: myapp-api
+            port:
+              number: 8080
+
+  # TLS termination (optional)
+  tls:
+  - hosts:
+    - myapp.example.com
+    secretName: myapp-tls-secret   # K8s Secret containing cert + key
+
+# Note: Ingress alone does nothing. You need an Ingress Controller running
+# in the cluster to actually implement the routing rules.
+# Common controllers: nginx-ingress, AWS ALB Controller, Traefik

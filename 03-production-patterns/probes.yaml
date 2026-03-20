@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: probes-example
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: probes-example
+  template:
+    metadata:
+      labels:
+        app: probes-example
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+
+        # Liveness probe: if this fails, Kubernetes RESTARTS the pod
+        # Use for: detecting deadlocks or unrecoverable failures
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 10   # wait before first check
+          periodSeconds: 10         # check every 10s
+          failureThreshold: 3       # restart after 3 consecutive failures
+
+        # Readiness probe: if this fails, pod is REMOVED from service
+        # Traffic stops going to it but pod is NOT restarted
+        # Use for: app not ready yet (startup, downstream dependency down)
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          failureThreshold: 2
+
+        # Startup probe: disables liveness/readiness until app has started
+        # Use for: slow-starting apps that would otherwise be killed by liveness
+        startupProbe:
+          httpGet:
+            path: /
+            port: 80
+          failureThreshold: 30      # allow up to 30 * 10s = 5 minutes to start
+          periodSeconds: 10

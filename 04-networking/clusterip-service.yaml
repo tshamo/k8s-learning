@@ -1,0 +1,51 @@
+# Service types — one file showing all three common types
+
+# --- ClusterIP (default) ---
+# Only reachable inside the cluster
+# DNS name: myapp.default.svc.cluster.local
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-clusterip
+spec:
+  selector:
+    app: myapp
+  ports:
+  - port: 80
+    targetPort: 8080
+  type: ClusterIP
+
+---
+
+# --- NodePort ---
+# Reachable on every node at a static port (30000-32767)
+# Useful for local testing, not for production
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-nodeport
+spec:
+  selector:
+    app: myapp
+  ports:
+  - port: 80
+    targetPort: 8080
+    nodePort: 30080    # optional — K8s assigns one if not specified
+  type: NodePort
+
+---
+
+# --- LoadBalancer ---
+# Creates a cloud load balancer (AWS ELB, GCP LB)
+# Only works in cloud environments, not in kind/minikube by default
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-loadbalancer
+spec:
+  selector:
+    app: myapp
+  ports:
+  - port: 80
+    targetPort: 8080
+  type: LoadBalancer
