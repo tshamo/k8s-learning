@@ -6,35 +6,48 @@ Personal learning repo — from K8s user to production operator.
 
 | Section | Status | Notes |
 |---|---|---|
-| 01 - Basics | [ ] | Deploy, scale, expose |
-| 02 - Troubleshooting | [ ] | Common failures + debug flow |
-| 03 - Production Patterns | [ ] | Rollouts, HPA, probes, PDB |
-| 04 - Networking | [ ] | Services, Ingress, DNS |
-| 05 - EKS Patterns | [ ] | IRSA, node groups, ALB |
-| Scenarios | [ ] | Debug drills |
+| 00 - How to read YAML | [ ] | Structure, connections, logic |
+| 01 - Basics | [ ] | Pod, Deployment, ReplicaSet, Service |
+| 02 - Troubleshooting | [ ] | Debug flow, CrashLoop, OOM, ImagePull, Pending |
+| 03 - Production Patterns | [ ] | Rolling updates, probes, HPA, PDB |
+| 04 - Networking | [ ] | Services, Ingress, DNS, Network Policies |
+| 05 - EKS Patterns | [ ] | IRSA, node groups, ALB, GovCloud |
+| Scenarios | [ ] | 5 interview debug drills |
 
-## Setup
+## Start here
 
 ```bash
 brew install kind kubectl
 kind create cluster --name learn
-kubectl cluster-info
+kubectl get nodes
 ```
 
-## Learning Order
+Then open `00-yaml-basics/notes.md` and read through it before running any YAML.
+
+## Learning order
 
 1. Read the `notes.md` in each section first
 2. Apply the YAML files and observe what happens
-3. Break things on purpose and fix them
-4. Write your own notes at the bottom of each `notes.md`
+3. Break things on purpose — that is where the real learning is
+4. Write your own observations in the "My notes" section at the bottom
 
-## Troubleshooting Quick Reference
+## Troubleshooting quick reference
 
 ```bash
-kubectl get pods                        # pod states
-kubectl describe pod <name>             # events + config
-kubectl logs <name>                     # app output
-kubectl logs <name> --previous          # before last crash
-kubectl exec -it <name> -- sh          # get inside
-kubectl get events --sort-by='.lastTimestamp'  # cluster events
+kubectl get pods                               # what state?
+kubectl describe pod <name>                    # why that state?
+kubectl logs <name>                            # what is app saying?
+kubectl logs <name> --previous                 # what did it say before crash?
+kubectl exec -it <name> -- sh                 # get inside
+kubectl get events --sort-by='.lastTimestamp'  # cluster-level events
 ```
+
+## Common connections to remember
+
+```
+Deployment selector  ──must match──  pod template labels
+Service selector     ──must match──  pod template labels
+Service targetPort   ──must match──  container containerPort
+```
+
+If something is not working, check these three connections first.
