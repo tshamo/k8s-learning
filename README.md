@@ -17,6 +17,8 @@ Personal learning repo — from K8s user to production operator.
 | 08 - Complete Deployment | [ ] | Full production pattern: resources, probes, affinity, PDB, HPA |
 | 09 - Docker Build and Push | [ ] | Build image, push to registry, deploy, rolling update |
 | 10 - Best Practices | [ ] | Security, RBAC, resources, reliability, observability, networking |
+| 12 - Networking Deep Dive | [ ] | Pod networking, CNI, kube-proxy, CoreDNS, NetworkPolicy, service mesh |
+| 13 - Namespaces | [ ] | Isolation, RBAC scoping, quotas, cross-namespace DNS, conventions |
 | Scenarios | [ ] | 5 interview debug drills |
 
 ## Start here
