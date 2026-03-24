@@ -1,0 +1,202 @@
+---
+# ConfigMap — non-sensitive config
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: complete-app-config
+  namespace: default
+data:
+  environment: "production"
+  log-level: "INFO"
+  app.properties: |
+    server.port=8080
+    log.level=INFO
+
+---
+# Secret — sensitive config (use stringData so kubectl base64-encodes for you)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: complete-app-secret
+  namespace: default
+type: Opaque
+stringData:
+  db-password: "changeme123"
+  api-token: "supersecrettoken"
+
+---
+# Deployment — the full production pattern
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: complete-app
+  namespace: default
+  labels:
+    app: complete-app
+    version: "1.0"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: complete-app
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0   # never reduce below desired count during update
+      maxSurge: 1         # allow 1 extra pod during update
+
+  template:
+    metadata:
+      labels:
+        app: complete-app
+        version: "1.0"
+    spec:
+      terminationGracePeriodSeconds: 60   # give app time to drain connections
+
+      # Security: run as non-root at pod level
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+
+      # Anti-affinity: spread pods across different nodes
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: complete-app
+              topologyKey: kubernetes.io/hostname
+
+      volumes:
+      - name: config-files
+        configMap:
+          name: complete-app-config
+      - name: secret-files
+        secret:
+          secretName: complete-app-secret
+          defaultMode: 0400   # owner read-only
+
+      containers:
+      - name: app
+        image: nginx:1.25.3   # always pin the tag — never use latest
+
+        ports:
+        - containerPort: 80
+          name: http
+
+        # Env vars from ConfigMap
+        env:
+        - name: APP_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: complete-app-config
+              key: environment
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: complete-app-config
+              key: log-level
+
+        # Env vars from Secret
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: complete-app-secret
+              key: db-password
+
+        # Volume mounts for files (auto-updates, better for config files)
+        volumeMounts:
+        - name: config-files
+          mountPath: /etc/config
+        - name: secret-files
+          mountPath: /etc/secrets
+          readOnly: true
+
+        # Resources: always set both requests and limits
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+
+        # Readiness: controls traffic — pod removed from Service if failing
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          failureThreshold: 3
+
+        # Liveness: controls restarts — pod restarted if failing
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 3
+
+        # Security: container level
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false   # nginx needs to write to /tmp
+          capabilities:
+            drop:
+            - ALL
+
+---
+# Service — internal ClusterIP for pod-to-pod communication
+apiVersion: v1
+kind: Service
+metadata:
+  name: complete-app
+  namespace: default
+spec:
+  selector:
+    app: complete-app     # must match pod template labels
+  ports:
+  - port: 80
+    targetPort: 80        # must match container containerPort
+    name: http
+  type: ClusterIP
+
+---
+# HPA — auto-scale based on CPU usage
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: complete-app-hpa
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: complete-app
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70   # scale up when avg CPU > 70%
+
+---
+# PDB — guarantee minimum availability during node drains and rolling updates
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: complete-app-pdb
+  namespace: default
+spec:
+  minAvailable: 2         # at least 2 pods must be running at all times
+  selector:
+    matchLabels:
+      app: complete-app

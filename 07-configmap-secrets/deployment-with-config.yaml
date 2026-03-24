@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-with-config
+  namespace: default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: app-with-config
+  template:
+    metadata:
+      labels:
+        app: app-with-config
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.25
+
+        # --- Inject individual keys as env vars ---
+        env:
+        - name: APP_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: environment
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: db-host
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secret
+              key: db-password
+        - name: DB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: app-secret
+              key: db-username
+
+        # --- Inject ALL keys from ConfigMap as env vars ---
+        envFrom:
+        - configMapRef:
+            name: app-config
+
+        # --- Volume mounts (better for files and auto-update) ---
+        volumeMounts:
+        - name: config-files
+          mountPath: /etc/config       # app.properties file appears here
+        - name: secret-files
+          mountPath: /etc/secrets
+          readOnly: true               # always readOnly for secrets
+
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+
+      volumes:
+      - name: config-files
+        configMap:
+          name: app-config
+      - name: secret-files
+        secret:
+          secretName: app-secret
+          defaultMode: 0400            # read-only by owner only (security)

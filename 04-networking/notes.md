@@ -3,14 +3,94 @@
 ## How traffic flows in Kubernetes
 
 ```
-Browser or external client
-    → DNS resolves to Load Balancer IP
-    → Load Balancer forwards to Ingress Controller pod
-    → Ingress Controller reads Ingress rules (host/path matching)
-    → Routes to the correct Service
-    → Service forwards to one of its pods (via kube-proxy)
-    → Pod handles the request and responds
+USER TYPES: https://myapp.example.com/api/users
+         │
+         │  1. DNS RESOLUTION
+         │     OS asks DNS: "what is the IP of myapp.example.com?"
+         │     DNS returns the IP of the cloud Load Balancer (e.g. AWS ALB/NLB)
+         │
+         ▼
+  ┌─────────────────────────────────┐
+  │  CLOUD LOAD BALANCER            │  ← AWS ALB / NLB
+  │  IP: 52.10.20.30                │    Terminates TLS (HTTPS → HTTP)
+  │  Port 443                       │    Does health checks on ingress pods
+  └────────────────┬────────────────┘
+                   │  2. REACHES CLUSTER
+                   │     Load balancer forwards to one of the
+                   │     Ingress Controller pods (NodePort or direct pod IP)
+                   │
+                   ▼
+  ┌─────────────────────────────────┐
+  │  INGRESS CONTROLLER POD         │  ← nginx or AWS ALB controller
+  │  (runs inside the cluster)      │    Reads Ingress rules
+  │                                 │
+  │  Rules:                         │
+  │  myapp.example.com/     → myapp-svc:80
+  │  myapp.example.com/api  → api-svc:8080
+  │  other.example.com/     → other-svc:80
+  └────────────────┬────────────────┘
+                   │  3. MATCHES RULE
+                   │     host=myapp.example.com, path=/api/users
+                   │     → routes to api-svc:8080
+                   │
+                   ▼
+  ┌─────────────────────────────────┐
+  │  SERVICE  (api-svc)             │  ← ClusterIP: 10.96.1.50:8080
+  │  type: ClusterIP                │    Stable virtual IP — never changes
+  │  selector: app=api              │    kube-proxy maintains iptables rules
+  │                                 │    that map this IP to pod IPs
+  │  Endpoints:                     │
+  │    10.244.1.5:8080  (pod 1)     │
+  │    10.244.2.3:8080  (pod 2)     │
+  │    10.244.3.7:8080  (pod 3)     │
+  └────────────────┬────────────────┘
+                   │  4. LOAD BALANCED TO A POD
+                   │     iptables picks one pod IP randomly (round-robin)
+                   │     Actual routing done by Linux kernel, not a proxy
+                   │
+                   ▼
+  ┌─────────────────────────────────┐
+  │  POD  (10.244.2.3)              │  ← Your app running in a container
+  │  app: api                       │    Processes the request
+  │  port: 8080                     │    Returns response
+  └─────────────────────────────────┘
+                   │
+                   │  Response travels back the same path in reverse
+                   ▼
+            USER GETS RESPONSE
 ```
+
+### The same flow, step by step with what to check at each layer
+
+| Step | What happens | How to debug |
+|---|---|---|
+| DNS | Browser resolves hostname to LB IP | `nslookup myapp.example.com` / `dig myapp.example.com` |
+| Load Balancer | Forwards to ingress controller | Check LB health checks in AWS console |
+| Ingress | Matches host/path, routes to Service | `kubectl describe ingress` |
+| Service | Virtual IP, routes to pod endpoints | `kubectl get endpoints <svc>` |
+| Pod | Container handles request | `kubectl logs <pod>` |
+
+### Internal cluster traffic (pod to pod)
+
+When a pod inside the cluster calls another service, DNS handles it:
+
+```
+Pod A calls: http://api-svc/users
+                │
+                │  CoreDNS resolves: api-svc → 10.96.1.50 (ClusterIP)
+                │
+                ▼
+            SERVICE (api-svc)
+            ClusterIP: 10.96.1.50
+                │
+                │  iptables routes to one of the pod IPs
+                ▼
+            POD B (10.244.2.3)
+```
+
+Full DNS name: `api-svc.default.svc.cluster.local`
+Short name (same namespace): `api-svc`
+Cross-namespace: `api-svc.production.svc.cluster.local`
 
 ---
 

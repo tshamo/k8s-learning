@@ -12,6 +12,11 @@ Personal learning repo — from K8s user to production operator.
 | 03 - Production Patterns | [ ] | Rolling updates, probes, HPA, PDB |
 | 04 - Networking | [ ] | Services, Ingress, DNS, Network Policies |
 | 05 - EKS Patterns | [ ] | IRSA, node groups, ALB, GovCloud |
+| 06 - Control Plane | [ ] | apiserver, etcd, scheduler, controller-manager, kubelet |
+| 07 - ConfigMap and Secrets | [ ] | Inject config and credentials into pods |
+| 08 - Complete Deployment | [ ] | Full production pattern: resources, probes, affinity, PDB, HPA |
+| 09 - Docker Build and Push | [ ] | Build image, push to registry, deploy, rolling update |
+| 10 - Best Practices | [ ] | Security, RBAC, resources, reliability, observability, networking |
 | Scenarios | [ ] | 5 interview debug drills |
 
 ## Start here

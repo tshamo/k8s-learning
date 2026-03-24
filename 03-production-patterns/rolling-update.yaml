@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
       - name: myapp
-        image: nginx:1.24    # change to nginx:1.25 and re-apply to see rolling update
+        image: nginx:1.25    # change to nginx:1.25 and re-apply to see rolling update
         ports:
         - containerPort: 80
         resources:

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: default
+data:
+  # Simple key-value pairs — injected as env vars
+  environment: "staging"
+  db-host: "postgres.default.svc.cluster.local"
+  db-port: "5432"
+  log-level: "INFO"
+
+  # A full config file — injected as a file via volume mount
+  app.properties: |
+    server.port=8080
+    db.host=postgres.default.svc.cluster.local
+    db.port=5432
+    log.level=INFO
+    feature.new-ui=true
