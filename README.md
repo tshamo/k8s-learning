@@ -19,6 +19,7 @@ Personal learning repo — from K8s user to production operator.
 | 10 - Best Practices | [ ] | Security, RBAC, resources, reliability, observability, networking |
 | 12 - Networking Deep Dive | [ ] | Pod networking, CNI, kube-proxy, CoreDNS, NetworkPolicy, service mesh |
 | 13 - Namespaces | [ ] | Isolation, RBAC scoping, quotas, cross-namespace DNS, conventions |
+| 14 - Ingress | [ ] | Create/update rules, TLS, cert-manager, nginx vs ALB annotations, debug |
 | Scenarios | [ ] | 5 interview debug drills |
 
 ## Start here

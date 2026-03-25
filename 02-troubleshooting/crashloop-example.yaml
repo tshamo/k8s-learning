@@ -1,11 +1,10 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: crashloop-example
+  name: crashloop-example-fixed
 spec:
+  restartPolicy: Never
   containers:
-  - name: crasher
-    image: busybox
-    command: ["/bin/sh", "-c", "echo 'starting...'; sleep 2; exit 1"]
-    # This pod starts, sleeps 2 seconds, then exits with error code 1
-    # Kubernetes will restart it repeatedly -> CrashLoopBackOff
+    - name: app
+      image: busybox
+      command: ["/bin/sh", "-c", "echo 'starting...'; sleep 3600"]
