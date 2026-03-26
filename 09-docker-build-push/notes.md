@@ -45,7 +45,7 @@ def live():
     return jsonify({"status": "alive"}), 200
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8080)
+    app.run(host="0.0.0.0", port=8081)
 ```
 
 **`requirements.txt`**
@@ -77,7 +77,7 @@ USER appuser
 COPY --from=builder /install /usr/local
 COPY app.py .
 
-EXPOSE 8080
+EXPOSE 8081
 CMD ["python", "app.py"]
 ```
 
@@ -98,9 +98,9 @@ docker build -t myapp:1.0 .
 docker build --platform=linux/amd64 -t myapp:1.0 .
 
 # Verify it works locally
-docker run -p 8080:8080 -e APP_ENV=local myapp:1.0
-curl http://localhost:8080/
-curl http://localhost:8080/health/ready
+docker run -p 8081:8081 -e APP_ENV=local myapp:1.0
+curl http://localhost:8081/
+curl http://localhost:8081/health/ready
 ```
 
 ---
@@ -113,10 +113,10 @@ curl http://localhost:8080/health/ready
 docker login
 
 # Tag the image with your Docker Hub username
-docker tag myapp:1.0 yourusername/myapp:1.0
+docker tag myapp:1.0 taulantshamo146/myapp:1.0
 
 # Push
-docker push yourusername/myapp:1.0
+docker push taulantshamo146/myapp:1.0
 ```
 
 ### Option B: AWS ECR (what you use at Salesforce / AWS environments)
@@ -181,7 +181,7 @@ spec:
       - name: myapp
         image: localhost:5001/myapp:1.0   # or your ECR/DockerHub URL
         ports:
-        - containerPort: 8080
+        - containerPort: 8081
         env:
         - name: APP_ENV
           value: "production"
@@ -190,13 +190,13 @@ spec:
         readinessProbe:
           httpGet:
             path: /health/ready
-            port: 8080
+            port: 8081
           initialDelaySeconds: 5
           periodSeconds: 5
         livenessProbe:
           httpGet:
             path: /health/live
-            port: 8080
+            port: 8081
           initialDelaySeconds: 10
           periodSeconds: 10
         resources:
@@ -216,7 +216,7 @@ spec:
     app: myapp
   ports:
   - port: 80
-    targetPort: 8080
+    targetPort: 8081
 ```
 
 ```bash
@@ -235,11 +235,11 @@ curl http://localhost:8080/
 
 ```bash
 # Build and push new version
-docker build --platform=linux/amd64 -t localhost:5001/myapp:1.1 .
-docker push localhost:5001/myapp:1.1
+docker build --platform=linux/amd64 -t taulantshamo146/myapp:1.1 .
+docker push taulantshamo146/myapp:1.1
 
 # Update the image in K8s
-kubectl set image deployment/myapp myapp=localhost:5001/myapp:1.1
+kubectl set image deployment/myapp myapp=taulantshamo146/myapp:1.1
 
 # Watch the rolling update
 kubectl rollout status deployment/myapp
