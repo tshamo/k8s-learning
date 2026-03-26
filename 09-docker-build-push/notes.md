@@ -258,11 +258,11 @@ kubectl rollout history deployment/myapp
 ```bash
 # 1. Use git commit SHA as the image tag — fully traceable
 GIT_SHA=$(git rev-parse --short HEAD)
-docker build -t myrepo/myapp:${GIT_SHA} .
-docker push myrepo/myapp:${GIT_SHA}
+docker build -t taulantshamo146/myapp:${GIT_SHA} .
+docker push taulantshamo146/myapp:${GIT_SHA}
 
 # 2. Update K8s deployment with the new SHA
-kubectl set image deployment/myapp myapp=myrepo/myapp:${GIT_SHA}
+kubectl set image deployment/myapp myapp=taulantshamo146/myapp:${GIT_SHA}
 
 # 3. Verify rollout succeeded
 kubectl rollout status deployment/myapp --timeout=5m
