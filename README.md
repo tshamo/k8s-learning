@@ -4,6 +4,8 @@ Personal learning repo — from K8s user to production operator.
 
 ## Progress Tracker
 
+### Foundation → Advanced (Modules 00–14)
+
 | Section | Status | Notes |
 |---|---|---|
 | 00 - How to read YAML | [ ] | Structure, connections, logic |
@@ -21,6 +23,21 @@ Personal learning repo — from K8s user to production operator.
 | 13 - Namespaces | [ ] | Isolation, RBAC scoping, quotas, cross-namespace DNS, conventions |
 | 14 - Ingress | [ ] | Create/update rules, TLS, cert-manager, nginx vs ALB annotations, debug |
 | Scenarios | [ ] | 5 interview debug drills |
+
+### Expert Level (Modules 15–24)
+
+| Section | Status | Notes |
+|---|---|---|
+| 15 - StatefulSets and Storage | [ ] | StatefulSet, DaemonSet, Job, CronJob, PVC, PV, StorageClass, CSI |
+| 16 - RBAC Deep Dive | [ ] | Roles, ClusterRoles, bindings, ServiceAccounts, IRSA, audit |
+| 17 - Operators and CRDs | [ ] | Custom resources, reconciliation loop, kubebuilder, finalizers |
+| 18 - Advanced Autoscaling | [ ] | VPA, KEDA, Cluster Autoscaler, ScaledObject, ScaledJob |
+| 19 - Multi-Cluster and DR | [ ] | etcd backup/restore, Velero, cluster upgrades, RTO/RPO |
+| 20 - GitOps | [ ] | ArgoCD, Flux, Kustomize, ApplicationSet, sealed secrets |
+| 21 - Service Mesh Deep Dive | [ ] | Istio, mTLS, VirtualService, DestinationRule, circuit breaking |
+| 22 - Observability | [ ] | Prometheus, PromQL, Alertmanager, Grafana, Loki, SLO/error budget |
+| 23 - Admission Controllers | [ ] | PSS, LimitRange, ResourceQuota, webhooks, OPA Gatekeeper, Kyverno |
+| 24 - Performance and Cluster Ops | [ ] | etcd tuning, node sizing, taints/affinity, cluster upgrades at scale |
 
 ## Start here
 
